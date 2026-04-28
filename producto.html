@@ -70,21 +70,21 @@ async function init(){
   const sku=params.get('sku');
   if(!sku){showError('No se especificó ningún producto.');return;}
   try{
-    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${SHEET_NAME}&headers=1`;
     const r=await fetch(url);
-    const csv=await r.text();
-    const rows=parseCSV(csv);
-    if(rows.length<2){showError('No hay productos cargados.');return;}
-    const headers=rows[0].map(h=>h.toLowerCase().trim().replace(/"/g,''));
-    const prod=rows.slice(1).map(row=>{
-      const obj={};headers.forEach((h,i)=>obj[h]=(row[i]||'').replace(/^"|"$/g,''));
+    const raw=await r.text();
+    const json=JSON.parse(raw.replace(/.*?({.*}).*/s,'$1'));
+    const cols=json.table.cols.map(c=>c.label.toLowerCase().trim());
+    const prod=json.table.rows.map(row=>{
+      const obj={};
+      cols.forEach((h,i)=>{obj[h]=(row.c&&row.c[i]&&row.c[i].v!=null)?String(row.c[i].v):'';});
       return obj;
     }).find(p=>(p.sku||'').toUpperCase()===sku.toUpperCase());
     document.getElementById('loading').style.display='none';
     if(!prod){showError('Producto "'+sku+'" no encontrado.');return;}
     showProduct({
       sku:prod.sku||'',
-      nombre:prod.nombre||prod.name||'',
+      nombre:(prod.nombre||prod.name||'').toUpperCase(),
       descripcion:prod.descripcion||prod.descripción||'',
       precio:parseFloat(prod.precio||prod.price||0),
       moneda:prod.moneda||'ARS',
@@ -92,9 +92,10 @@ async function init(){
     });
   }catch(e){
     document.getElementById('loading').style.display='none';
-    showError('Error al cargar el producto.');
+    showError('Error al cargar: '+e.message);
   }
 }
+
 
 function showProduct(p){
   document.title=p.nombre+' — Almacén de Armado';

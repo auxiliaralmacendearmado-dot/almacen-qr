@@ -199,120 +199,30 @@ let curProd = null;
 // Load products from Google Sheets CSV export
 async function loadProducts() {
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${SHEET_NAME}&headers=1`;
     const r = await fetch(url);
-    const csv = await r.text();
-    const rows = parseCSV(csv);
-    if (rows.length < 2) { allProducts = []; renderGrid([]); return; }
-    const headers = rows[0].map(h => h.toLowerCase().trim());
-    allProducts = rows.slice(1).filter(r => r.some(c => c)).map(row => {
-      const obj = {};
-      headers.forEach((h, i) => obj[h] = row[i] || '');
-      return {
-        sku: obj.sku || '',
-        nombre: obj.nombre || obj.name || '',
-        precio: parseFloat(obj.precio || obj.price || 0),
-        descripcion: obj.descripcion || obj.descripción || '',
-        moneda: obj.moneda || 'ARS',
-        imagen_url: obj.imagen_url || obj.imagen || ''
+    const raw = await r.text();
+    const json = JSON.parse(raw.replace(/.*?({.*}).*/s,'$1'));
+    const cols = json.table.cols.map(c=>c.label.toLowerCase().trim());
+    allProducts = json.table.rows.map(row=>{
+      const obj={};
+      cols.forEach((h,i)=>{obj[h]=(row.c&&row.c[i]&&row.c[i].v!=null)?String(row.c[i].v):''});
+      return{
+        sku:(obj.sku||'').trim().toUpperCase(),
+        nombre:(obj.nombre||obj.name||'').trim().toUpperCase(),
+        precio:parseFloat(obj.precio||obj.price||0),
+        descripcion:(obj.descripcion||obj.descripción||'').trim().toUpperCase(),
+        moneda:(obj.moneda||'ARS').trim().toUpperCase(),
+        imagen_url:(obj.imagen_url||obj.imagen||'').trim()
       };
-    }).filter(p => p.sku && p.nombre && p.precio > 0);
-    document.getElementById('cnt').textContent = allProducts.length;
+    }).filter(p=>p.sku&&p.nombre&&p.precio>0);
+    document.getElementById('cnt').textContent=allProducts.length;
     renderGrid(allProducts);
   } catch(e) {
-    toast('Error cargando productos: ' + e.message);
+    toast('Error cargando: '+e.message);
   }
 }
 
-function parseCSV(text) {
-  const rows = [];
-  const lines = text.split('\n');
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const row = [];
-    let inQ = false, cur = '';
-    for (let i = 0; i < line.length; i++) {
-      if (line[i] === '"') { inQ = !inQ; }
-      else if (line[i] === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
-      else cur += line[i];
-    }
-    row.push(cur.trim());
-    rows.push(row);
-  }
-  return rows;
-}
-
-function ST(n, btn) {
-  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
-  btn.classList.add('on');
-  document.getElementById('p-' + n).classList.add('on');
-  if (n === 'productos') loadProducts();
-}
-
-function dlTemplate() {
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([
-    ['SKU','Nombre','Precio','Descripcion','Moneda','Imagen_URL'],
-    ['CRS-001','CRISTAL DE ROCA -2MM-',3875,'GRUPO A X10 TIRAS','ARS',''],
-    ['CRS-002','CRISTAL DE ROCA -4MM-',5200,'GRUPO B X5 TIRAS','ARS',''],
-  ]);
-  ws['!cols']=[{wch:12},{wch:30},{wch:12},{wch:30},{wch:10},{wch:50}];
-  XLSX.utils.book_append_sheet(wb, ws, 'Productos');
-  XLSX.writeFile(wb, 'plantilla_productos.xlsx');
-}
-
-function handleXL(file) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const wb = XLSX.read(e.target.result, {type:'binary'});
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const raw = XLSX.utils.sheet_to_json(ws, {defval:''});
-    if (!raw.length) { toast('Archivo vacío'); return; }
-    const rows = raw.map(r => {
-      const n = {}; Object.keys(r).forEach(k => n[k.toLowerCase().trim()] = r[k]);
-      return {
-        sku: String(n.sku||'').trim().toUpperCase(),
-        nombre: String(n.nombre||n.name||'').trim().toUpperCase(),
-        precio: parseFloat(n.precio||n.price||0),
-        descripcion: String(n.descripcion||n.descripción||n.description||'').trim().toUpperCase(),
-        moneda: String(n.moneda||'ARS').trim().toUpperCase(),
-        imagen_url: String(n.imagen_url||n.imagen||n.image_url||'').trim(),
-      };
-    }).filter(r => r.sku && r.nombre && r.precio > 0);
-    if (!rows.length) { toast('No hay filas válidas'); return; }
-    const existing = {};
-    allProducts.forEach(p => existing[p.sku] = p);
-    previewData = rows.map(r => {
-      const ex = existing[r.sku];
-      let status = ex ? (parseFloat(ex.precio) !== r.precio ? 'actualizado' : 'igual') : 'nuevo';
-      return {...r, status, old_precio: ex ? ex.precio : null};
-    });
-    renderPreview(previewData);
-  };
-  reader.readAsBinaryString(file);
-}
-
-function renderPreview(data) {
-  const n = data.filter(r=>r.status==='nuevo').length;
-  const u = data.filter(r=>r.status==='actualizado').length;
-  const s = data.filter(r=>r.status==='igual').length;
-  document.getElementById('preview-title').textContent = data.length + ' productos';
-  document.getElementById('preview-badges').innerHTML =
-    (n?'<span class="badge-new">'+n+' nuevos</span>':'')+
-    (u?'<span class="badge-upd">'+u+' precio actualizado</span>':'')+
-    (s?'<span class="badge-same">'+s+' sin cambios</span>':'');
-  document.getElementById('tbl-head').innerHTML='<th>SKU</th><th>Nombre</th><th>Precio</th><th>Descripción</th><th>Estado</th>';
-  document.getElementById('tbl-body').innerHTML = data.map(r=>'<tr><td><code style="font-size:11px;background:#f5f5f5;padding:2px 6px;border-radius:3px">'+r.sku+'</code></td><td>'+r.nombre+'</td><td>'+(r.status==='actualizado'?'<span class="price-old">'+fmt(r.old_precio,r.moneda)+'</span>':'')+'<span class="'+(r.status==='actualizado'?'price-new':'')+'">'+fmt(r.precio,r.moneda)+'</span></td><td>'+r.descripcion+'</td><td>'+(r.status==='nuevo'?'<span class="badge-new">Nuevo</span>':r.status==='actualizado'?'<span class="badge-upd">Actualizado</span>':'<span class="badge-same">Sin cambios</span>')+'</td></tr>').join('');
-  document.getElementById('preview-box').style.display = 'block';
-}
-
-function clearPreview() {
-  previewData = [];
-  document.getElementById('preview-box').style.display = 'none';
-  document.getElementById('xl-input').value = '';
-}
 
 async function importData() {
   const toImport = previewData.filter(r => r.status !== 'igual');
