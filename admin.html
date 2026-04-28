@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
+<title>Almacén de Armado — Admin QR</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gr:#5aab1f;--gd:#3e8a0e;--gl:#eef7e6;--bd:#e2e2e2;--tx:#111;--mu:#666}
+body{font-family:'Montserrat',sans-serif;background:#f7f7f5;color:var(--tx)}
+.topbar{background:var(--gr);color:#fff;text-align:center;font-size:11px;font-weight:800;padding:8px;letter-spacing:.06em;text-transform:uppercase}
+.nav{background:#fff;border-bottom:2px solid var(--bd);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:17px;font-weight:900;color:var(--gr);line-height:1}
+.logo small{display:block;font-size:9px;font-weight:800;color:#999;letter-spacing:.1em;margin-top:2px}
+.tabs{display:flex;gap:4px}
+.tb{padding:9px 16px;font-size:11px;font-weight:800;color:var(--mu);background:none;border:2px solid transparent;border-radius:4px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;font-family:'Montserrat',sans-serif;transition:all .15s}
+.tb.on{background:var(--gr);color:#fff;border-color:var(--gr)}
+.tb:hover:not(.on){color:var(--gr)}
+.main{max-width:1100px;margin:0 auto;padding:24px 20px}
+.panel{display:none}.panel.on{display:block}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.sectitle{font-size:11px;font-weight:800;color:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+.info-banner{background:var(--gl);border:2px solid var(--gr);border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:12px;color:#2d7a0a;font-weight:700;line-height:1.6}
+.info-banner strong{font-size:13px}
+.excel-zone{border:3px dashed var(--bd);border-radius:8px;padding:40px;text-align:center;cursor:pointer;background:#fff;margin-bottom:20px;transition:all .2s}
+.excel-zone:hover,.excel-zone.drag{border-color:var(--gr);background:var(--gl)}
+.excel-zone svg{color:var(--gr);margin-bottom:12px}
+.excel-zone h3{font-size:15px;font-weight:800;text-transform:uppercase;color:var(--tx);margin-bottom:6px}
+.excel-zone p{font-size:12px;color:var(--mu);font-weight:600;margin-bottom:12px}
+.cols{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.col-badge{background:var(--gl);color:#2d7a0a;font-size:10px;font-weight:800;padding:4px 12px;border-radius:20px;text-transform:uppercase;border:1px solid #b5dfa0}
+.preview-box{background:#fff;border:1.5px solid var(--bd);border-radius:6px;overflow:hidden;margin-bottom:20px}
+.preview-head{padding:14px 18px;border-bottom:1.5px solid var(--bd);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.preview-head h3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.tbl-wrap{overflow-x:auto;max-height:360px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f5f5f5;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);padding:10px 14px;text-align:left;position:sticky;top:0;border-bottom:1.5px solid var(--bd)}
+td{padding:10px 14px;border-bottom:1px solid #f0f0f0;color:var(--tx);font-weight:600;vertical-align:middle}
+tr:hover td{background:#fafafa}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:14px}
+.pc{background:#fff;border:1.5px solid var(--bd);border-radius:6px;overflow:hidden;transition:border-color .15s}
+.pc:hover{border-color:var(--gr)}
+.pc img{width:100%;height:150px;object-fit:cover;display:block;background:#f0f0f0}
+.pc .pph{width:100%;height:150px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#ccc}
+.pc .pb{padding:11px 13px 8px}
+.pc .psku{font-size:9px;font-weight:800;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.pc .pn{font-size:12px;font-weight:800;color:var(--tx);text-transform:uppercase;line-height:1.3}
+.pc .pd{font-size:11px;color:var(--mu);margin-top:3px;line-height:1.4;font-weight:600}
+.pc .pp{font-size:20px;font-weight:900;color:var(--tx);margin-top:7px}
+.pc .psub{font-size:9px;color:var(--mu);font-weight:800;text-transform:uppercase;margin-top:1px}
+.pc .pf{display:flex;gap:6px;padding:8px 13px 13px;flex-wrap:wrap}
+.bqr{background:var(--gr);color:#fff;border:none;padding:8px 12px;border-radius:4px;font-size:10px;font-weight:800;cursor:pointer;text-transform:uppercase;display:flex;align-items:center;gap:5px;font-family:'Montserrat',sans-serif;transition:background .15s}
+.bqr:hover{background:var(--gd)}
+.btn-main{background:var(--gr);color:#fff;border:none;padding:10px 18px;border-radius:4px;font-size:12px;font-weight:800;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;display:inline-flex;align-items:center;gap:7px;font-family:'Montserrat',sans-serif;transition:background .15s}
+.btn-main:hover{background:var(--gd)}
+.btn-sec{background:#fff;color:var(--tx);border:1.5px solid var(--bd);padding:10px 16px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Montserrat',sans-serif;transition:all .15s}
+.btn-sec:hover{border-color:#999}
+.btn-warn{background:#ffc107;color:#7a5c00;border:none;padding:10px 18px;border-radius:4px;font-size:12px;font-weight:800;cursor:pointer;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px;font-family:'Montserrat',sans-serif}
+.btn-warn:hover{opacity:.85}
+.empty{text-align:center;padding:60px 20px;color:var(--mu)}
+.empty p{font-size:14px;font-weight:800;text-transform:uppercase;color:var(--tx);margin-bottom:6px}
+.search-row{display:flex;gap:10px;margin-bottom:18px}
+.search-row input{flex:1;padding:9px 13px;border:1.5px solid var(--bd);border-radius:4px;font-size:13px;font-family:'Montserrat',sans-serif;font-weight:600}
+.search-row input:focus{outline:none;border-color:var(--gr)}
+.qov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center}
+.qov.on{display:flex}
+.qbox{background:#fff;border-radius:6px;width:320px;max-width:95%;border-top:5px solid var(--gr);overflow:hidden}
+.qbox img{width:100%;height:160px;object-fit:cover;display:block}
+.qnoph{width:100%;height:80px;background:#f5f5f5;display:flex;align-items:center;justify-content:center}
+.qbody{padding:16px 20px 20px;text-align:center}
+.qsku{font-size:9px;color:#aaa;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.qname{font-size:13px;font-weight:900;text-transform:uppercase;color:var(--tx);margin-bottom:2px;line-height:1.3}
+.qdesc{font-size:10px;color:var(--mu);margin-bottom:10px;font-weight:600}
+.qprice{font-size:32px;font-weight:900;color:var(--tx);letter-spacing:-.5px}
+.qpsub{font-size:9px;color:var(--mu);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+.qcanvas{background:#fff;padding:8px;border:1.5px solid var(--bd);border-radius:4px;display:inline-block;margin-bottom:6px}
+.qhint{font-size:9px;color:var(--mu);font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px;display:block}
+.qfoot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--tx);color:#fff;padding:12px 18px;border-radius:6px;font-size:12px;font-weight:700;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;border-left:4px solid var(--gr)}
+.toast.show{opacity:1}
+.badge-new{background:#eef7e6;color:#2d7a0a;font-size:9px;font-weight:800;padding:3px 8px;border-radius:20px;text-transform:uppercase;border:1px solid #b5dfa0}
+.badge-upd{background:#fff3cd;color:#7a5c00;font-size:9px;font-weight:800;padding:3px 8px;border-radius:20px;text-transform:uppercase;border:1px solid #ffc107}
+.badge-same{background:#f0f0f0;color:#888;font-size:9px;font-weight:800;padding:3px 8px;border-radius:20px;text-transform:uppercase}
+.price-old{text-decoration:line-through;color:#bbb;font-size:11px;margin-right:4px}
+.price-new{color:var(--gr);font-weight:800}
+</style>
+</head>
+<body>
+<div class="topbar">ALMACÉN DE ARMADO · PANEL DE ADMINISTRACIÓN QR</div>
+<div class="nav">
+  <div class="logo">ALMACÉN<small>DE ARMADO .COM.AR</small></div>
+  <div class="tabs">
+    <button class="tb on" onclick="ST('excel',this)">Importar Excel</button>
+    <button class="tb" onclick="ST('productos',this)">Mis productos</button>
+  </div>
+  <button class="btn-main" onclick="ST('productos',document.querySelectorAll(\".tb\")[1]);loadProducts()">↺ ACTUALIZAR</button>
+</div>
+
+<div class="main">
+
+<div id="p-excel" class="panel on">
+  <div class="info-banner">
+    <strong>✓ Sistema conectado a Google Sheets</strong><br>
+    Subí tu Excel con SKU, Nombre y Precio. Los productos se guardan en tu Google Sheet y los QR apuntan siempre a la info actualizada.
+  </div>
+  <div class="hrow">
+    <p class="sectitle">IMPORTAR / ACTUALIZAR DESDE EXCEL</p>
+    <button class="btn-sec" onclick="dlTemplate()">⬇ BAJAR PLANTILLA EXCEL</button>
+  </div>
+  <div class="excel-zone" id="drop-zone"
+    onclick="document.getElementById('xl-input').click()"
+    ondragover="event.preventDefault();this.classList.add('drag')"
+    ondragleave="this.classList.remove('drag')"
+    ondrop="event.preventDefault();this.classList.remove('drag');handleXL(event.dataTransfer.files[0])">
+    <input type="file" id="xl-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleXL(this.files[0])">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    <h3>Arrastrá tu Excel acá o tocá para seleccionar</h3>
+    <p>Acepta .xlsx · .xls · .csv</p>
+    <div class="cols">
+      <span class="col-badge">SKU *</span>
+      <span class="col-badge">Nombre *</span>
+      <span class="col-badge">Precio *</span>
+      <span class="col-badge">Descripcion</span>
+      <span class="col-badge">Moneda</span>
+      <span class="col-badge">Imagen_URL</span>
+    </div>
+  </div>
+  <div id="preview-box" style="display:none">
+    <div class="preview-box">
+      <div class="preview-head">
+        <div>
+          <h3 id="preview-title">Vista previa</h3>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap" id="preview-badges"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-sec" onclick="clearPreview()">Cancelar</button>
+          <button class="btn-warn" id="btn-import" onclick="importData()">⬆ GUARDAR EN GOOGLE SHEETS</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr id="tbl-head"></tr></thead><tbody id="tbl-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="p-productos" class="panel">
+  <div class="hrow">
+    <p class="sectitle">PRODUCTOS · <span id="cnt" style="color:var(--gr)">0</span></p>
+  </div>
+  <div class="search-row">
+    <input type="text" id="search" placeholder="Buscar por SKU o nombre..." oninput="filterGrid()">
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+  <div id="pe" class="empty" style="display:none">
+    <p>Sin productos</p><span>Importá un Excel para empezar</span>
+  </div>
+</div>
+
+</div>
+
+<div class="qov" id="qov">
+  <div class="qbox">
+    <img id="qi" src="" alt="" style="display:none">
+    <div class="qnoph" id="qnoph"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+    <div class="qbody">
+      <p class="qsku" id="qsku2"></p>
+      <p class="qname" id="qn2"></p>
+      <p class="qdesc" id="qd2"></p>
+      <p class="qprice" id="qpr2"></p>
+      <p class="qpsub">Precio en local</p>
+      <div class="qcanvas"><div id="qr2" style="width:160px;height:160px"></div></div>
+      <span class="qhint">Escaneá con la cámara del celular</span>
+      <div class="qfoot">
+        <button class="btn-sec" onclick="closeQR()">Cerrar</button>
+        <button class="btn-main" onclick="dlQR()">⬇ DESCARGAR QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Google Sheets config — ya configurado
+const SHEET_ID = '1xVjqPPrGOU-h1xqfpR8ZM-bPnyVQyiYUARiAHsAb0qM';
+const SHEET_NAME = 'Hoja1';
+const PROD_URL = 'https://mellifluous-gaufre-051133.netlify.app/producto.html';
+const APPS_SCRIPT_URL = localStorage.getItem('apps_script_url') || '';
+
+let allProducts = [];
+let previewData = [];
+let curProd = null;
+
+// Load products from Google Sheets CSV export
+async function loadProducts() {
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+    const r = await fetch(url);
+    const csv = await r.text();
+    const rows = parseCSV(csv);
+    if (rows.length < 2) { allProducts = []; renderGrid([]); return; }
+    const headers = rows[0].map(h => h.toLowerCase().trim());
+    allProducts = rows.slice(1).filter(r => r.some(c => c)).map(row => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = row[i] || '');
+      return {
+        sku: obj.sku || '',
+        nombre: obj.nombre || obj.name || '',
+        precio: parseFloat(obj.precio || obj.price || 0),
+        descripcion: obj.descripcion || obj.descripción || '',
+        moneda: obj.moneda || 'ARS',
+        imagen_url: obj.imagen_url || obj.imagen || ''
+      };
+    }).filter(p => p.sku && p.nombre && p.precio > 0);
+    document.getElementById('cnt').textContent = allProducts.length;
+    renderGrid(allProducts);
+  } catch(e) {
+    toast('Error cargando productos: ' + e.message);
+  }
+}
+
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.split('\n');
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const row = [];
+    let inQ = false, cur = '';
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQ = !inQ; }
+      else if (line[i] === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
+      else cur += line[i];
+    }
+    row.push(cur.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+function ST(n, btn) {
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('p-' + n).classList.add('on');
+  if (n === 'productos') loadProducts();
+}
+
+function dlTemplate() {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['SKU','Nombre','Precio','Descripcion','Moneda','Imagen_URL'],
+    ['CRS-001','CRISTAL DE ROCA -2MM-',3875,'GRUPO A X10 TIRAS','ARS',''],
+    ['CRS-002','CRISTAL DE ROCA -4MM-',5200,'GRUPO B X5 TIRAS','ARS',''],
+  ]);
+  ws['!cols']=[{wch:12},{wch:30},{wch:12},{wch:30},{wch:10},{wch:50}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Productos');
+  XLSX.writeFile(wb, 'plantilla_productos.xlsx');
+}
+
+function handleXL(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, {type:'binary'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(ws, {defval:''});
+    if (!raw.length) { toast('Archivo vacío'); return; }
+    const rows = raw.map(r => {
+      const n = {}; Object.keys(r).forEach(k => n[k.toLowerCase().trim()] = r[k]);
+      return {
+        sku: String(n.sku||'').trim().toUpperCase(),
+        nombre: String(n.nombre||n.name||'').trim().toUpperCase(),
+        precio: parseFloat(n.precio||n.price||0),
+        descripcion: String(n.descripcion||n.descripción||n.description||'').trim().toUpperCase(),
+        moneda: String(n.moneda||'ARS').trim().toUpperCase(),
+        imagen_url: String(n.imagen_url||n.imagen||n.image_url||'').trim(),
+      };
+    }).filter(r => r.sku && r.nombre && r.precio > 0);
+    if (!rows.length) { toast('No hay filas válidas'); return; }
+    const existing = {};
+    allProducts.forEach(p => existing[p.sku] = p);
+    previewData = rows.map(r => {
+      const ex = existing[r.sku];
+      let status = ex ? (parseFloat(ex.precio) !== r.precio ? 'actualizado' : 'igual') : 'nuevo';
+      return {...r, status, old_precio: ex ? ex.precio : null};
+    });
+    renderPreview(previewData);
+  };
+  reader.readAsBinaryString(file);
+}
+
+function renderPreview(data) {
+  const n = data.filter(r=>r.status==='nuevo').length;
+  const u = data.filter(r=>r.status==='actualizado').length;
+  const s = data.filter(r=>r.status==='igual').length;
+  document.getElementById('preview-title').textContent = data.length + ' productos';
+  document.getElementById('preview-badges').innerHTML =
+    (n?'<span class="badge-new">'+n+' nuevos</span>':'')+
+    (u?'<span class="badge-upd">'+u+' precio actualizado</span>':'')+
+    (s?'<span class="badge-same">'+s+' sin cambios</span>':'');
+  document.getElementById('tbl-head').innerHTML='<th>SKU</th><th>Nombre</th><th>Precio</th><th>Descripción</th><th>Estado</th>';
+  document.getElementById('tbl-body').innerHTML = data.map(r=>'<tr><td><code style="font-size:11px;background:#f5f5f5;padding:2px 6px;border-radius:3px">'+r.sku+'</code></td><td>'+r.nombre+'</td><td>'+(r.status==='actualizado'?'<span class="price-old">'+fmt(r.old_precio,r.moneda)+'</span>':'')+'<span class="'+(r.status==='actualizado'?'price-new':'')+'">'+fmt(r.precio,r.moneda)+'</span></td><td>'+r.descripcion+'</td><td>'+(r.status==='nuevo'?'<span class="badge-new">Nuevo</span>':r.status==='actualizado'?'<span class="badge-upd">Actualizado</span>':'<span class="badge-same">Sin cambios</span>')+'</td></tr>').join('');
+  document.getElementById('preview-box').style.display = 'block';
+}
+
+function clearPreview() {
+  previewData = [];
+  document.getElementById('preview-box').style.display = 'none';
+  document.getElementById('xl-input').value = '';
+}
+
+async function importData() {
+  const toImport = previewData.filter(r => r.status !== 'igual');
+  if (!toImport.length) { toast('No hay cambios'); return; }
+  
+  // Save to localStorage as backup and show instructions
+  localStorage.setItem('productos', JSON.stringify(previewData));
+  
+  // Build Google Sheets paste data
+  const headers = ['SKU','Nombre','Precio','Descripcion','Moneda','Imagen_URL'];
+  const rows = [headers, ...previewData.map(p=>[p.sku,p.nombre,p.precio,p.descripcion,p.moneda,p.imagen_url])];
+  
+  // Copy to clipboard for pasting into Google Sheets
+  const tsv = rows.map(r=>r.join('\t')).join('\n');
+  try {
+    await navigator.clipboard.writeText(tsv);
+    toast('✓ Datos copiados. Ahora pegá en Google Sheets con Ctrl+V');
+    showPasteInstructions();
+  } catch(e) {
+    // Fallback: show the data
+    showPasteInstructions();
+  }
+  
+  clearPreview();
+  allProducts = previewData;
+  document.getElementById('cnt').textContent = allProducts.length;
+  renderGrid(allProducts);
+}
+
+function showPasteInstructions() {
+  const div = document.createElement('div');
+  div.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:3px solid #5aab1f;border-radius:8px;padding:24px;z-index:300;width:420px;max-width:95%;font-family:Montserrat,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.2)';
+  div.innerHTML = '<h3 style="font-size:14px;font-weight:800;text-transform:uppercase;color:#111;margin-bottom:12px;border-bottom:2px solid #eef7e6;padding-bottom:8px">Pegá los datos en Google Sheets</h3><p style="font-size:12px;color:#555;font-weight:600;line-height:1.6;margin-bottom:14px">Los datos fueron copiados al portapapeles.<br><br>1. Abrí tu <strong>Google Sheet</strong><br>2. Tocá la celda <strong>A1</strong><br>3. Presioná <strong>Ctrl+V</strong> para pegar<br>4. Guardá (se guarda automáticamente)</p><a href="https://docs.google.com/spreadsheets/d/1xVjqPPrGOU-h1xqfpR8ZM-bPnyVQyiYUARiAHsAb0qM/edit" target="_blank" style="display:block;background:#5aab1f;color:#fff;text-align:center;padding:10px;border-radius:4px;font-size:12px;font-weight:800;text-decoration:none;margin-bottom:10px;text-transform:uppercase">ABRIR GOOGLE SHEETS →</a><button onclick="this.parentElement.remove()" style="width:100%;background:#f5f5f5;border:none;padding:10px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;font-family:Montserrat,sans-serif">Cerrar</button>';
+  document.body.appendChild(div);
+}
+
+function renderGrid(prods) {
+  const g = document.getElementById('pgrid'), em = document.getElementById('pe');
+  if (!prods.length) { g.innerHTML=''; em.style.display='block'; return; }
+  em.style.display = 'none';
+  g.innerHTML = prods.map(p=>'<div class="pc">'+
+    (p.imagen_url?'<img src="'+p.imagen_url+'" alt="'+p.nombre+'" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'flex\'">':'')+
+    '<div class="pph" style="'+(p.imagen_url?'display:none':'display:flex')+'"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'+
+    '<div class="pb"><p class="psku">SKU: '+p.sku+'</p><p class="pn">'+p.nombre+'</p>'+(p.descripcion?'<p class="pd">'+p.descripcion+'</p>':'')+'<p class="pp">'+fmt(p.precio,p.moneda)+'</p><p class="psub">Precio en local</p></div>'+
+    '<div class="pf"><button class="bqr" onclick="showQR(\''+p.sku+'\')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg> QR</button></div>'+
+    '</div>').join('');
+}
+
+function filterGrid() {
+  const q = document.getElementById('search').value.toLowerCase();
+  renderGrid(allProducts.filter(p=>p.sku.toLowerCase().includes(q)||p.nombre.toLowerCase().includes(q)));
+}
+
+function showQR(sku) {
+  const p = allProducts.find(x=>x.sku===sku); if (!p) return;
+  curProd = p;
+  document.getElementById('qsku2').textContent = 'SKU: '+p.sku;
+  document.getElementById('qn2').textContent = p.nombre;
+  document.getElementById('qd2').textContent = p.descripcion||'';
+  document.getElementById('qpr2').textContent = fmt(p.precio,p.moneda);
+  const qi=document.getElementById('qi'),qnph=document.getElementById('qnoph');
+  if(p.imagen_url){qi.src=p.imagen_url;qi.style.display='block';qnph.style.display='none';}
+  else{qi.style.display='none';qnph.style.display='flex';}
+  document.getElementById('qr2').innerHTML='';
+  document.getElementById('qov').classList.add('on');
+  const url = PROD_URL+'?sku='+encodeURIComponent(p.sku);
+  setTimeout(()=>{
+    try{new QRCode(document.getElementById('qr2'),{text:url,width:160,height:160,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}
+    catch(e){}
+  },80);
+}
+
+function closeQR(){document.getElementById('qov').classList.remove('on');}
+
+function dlQR(){
+  const canvas=document.querySelector('#qr2 canvas');
+  if(!canvas){toast('Esperá que se genere el QR');return;}
+  const a=document.createElement('a');
+  a.download='QR-'+(curProd?curProd.sku:'')+'.png';
+  a.href=canvas.toDataURL();a.click();
+}
+
+const fmt=(p,c)=>({ARS:'$',USD:'US$'}[c]||'$')+parseFloat(p).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+// Load on start
+window.onload = () => loadProducts();
+</script>
+</body>
+</html>
